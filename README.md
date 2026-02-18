@@ -1,112 +1,156 @@
 # DeployPulse
+CI/CD Dashboard + Deploy Tracker for Vercel + Render + GitHub  
+Created by Ram Gawas
 
-DeployPulse is a production-ready CI/CD dashboard and deploy tracker for GitHub, Vercel, and Render. It aggregates deployment status, build performance metrics, release notes, and alerting in one premium interface.
+## What DeployPulse Does
+- Consolidates deployments from GitHub, Vercel, and Render into one view
+- Tracks build status, duration, and environment for each deployment
+- Stores commit history from GitHub pushes
+- Generates release notes from commit ranges and PR references
+- Sends Telegram alerts for failed deployments
+- Provides per-deployment detail pages with logs and timeline snapshots
+
+Why this matters: teams get a single, reliable view of what shipped and why.
+
+## How It Works
+- GitHub webhooks → store commits in the database
+- Vercel/Render events (webhook or polling) → store deployments
+- Release notes generation → commit range between deployments
+- Alerts → Telegram notifications for failure events
+- A node-cron polling worker runs periodically to catch missed webhook events
 
 ## Features
-
+### Tracking
 - Multi-project deployment tracking across Vercel and Render
-- Deployment metrics dashboard with success rate, MTTR, and build-time charts
-- Deployment detail view with build timeline, log summary, and release notes
-- Rollback and re-run actions with audit logging
+- Deployment detail view with timeline and log summary
+
+### Release Notes
 - Automatic release notes from commit ranges and PR numbers
+
+### Alerts
 - Telegram alerts for failed deployments
 
+### Actions (Rollback / Redeploy)
+- Re-run and rollback actions with audit logging
+- Limited and provider-dependent (Vercel/Render support varies)
+
+### Analytics
+- Deployment metrics dashboard with success rate, MTTR, and build-time charts
+
 ## Tech Stack
+- Frontend: Next.js App Router, TypeScript, TailwindCSS, Framer Motion, Recharts
+- Backend: Next.js API routes + Prisma ORM
+- Database: PostgreSQL
+- Auth: NextAuth with GitHub OAuth
+- Jobs/Scheduler: node-cron polling worker
+- Integrations: GitHub, Vercel, Render, Telegram
 
-- Next.js App Router + TypeScript
-- TailwindCSS, shadcn/ui, Framer Motion, Recharts
-- NextAuth with GitHub OAuth
-- Prisma ORM + PostgreSQL
-- node-cron polling worker
+## Quick Start (Local)
+### Prereqs
+- Node.js 18+ (or 20+)
+- PostgreSQL database (local or Neon)
+- GitHub OAuth app (for login)
 
-## Setup
-
-1. Install dependencies
-
+### Install
 ```bash
 npm install
 ```
 
-2. Create the environment file
-
+### Create the environment file
 ```bash
 cp .env.example .env
 ```
 
-3. Fill in required environment values
-
+### Generate Prisma client and migrate
 ```bash
-DATABASE_URL=postgresql://user:password@localhost:5432/deploypulse
-NEXTAUTH_SECRET=your-secret
-GITHUB_CLIENT_ID=your-client-id
-GITHUB_CLIENT_SECRET=your-client-secret
-GITHUB_WEBHOOK_SECRET=your-webhook-secret
-VERCEL_TOKEN=your-vercel-token
-RENDER_API_KEY=your-render-key
-TELEGRAM_BOT_TOKEN=your-telegram-bot-token
-TELEGRAM_CHAT_ID=your-telegram-chat-id
-APP_URL=http://localhost:3000
-ENCRYPTION_KEY=base64-32-byte-key
-```
-
-4. Run Prisma migrations
-
-```bash
+npm run db:generate
 npm run db:migrate
 ```
 
-5. Start the app
-
+### Start the app
 ```bash
 npm run dev
 ```
 
-6. Start the polling worker
-
+### Start the polling worker (optional but recommended)
 ```bash
 npm run worker:poll
 ```
 
+### Common local errors
+- Invalid `DATABASE_URL`: check user/password, database name, and SSL flags
+- Missing envs: ensure all required variables are set
+- SSL errors on Neon: add `?sslmode=require` to the connection string
+
+## Environment Variables
+| Variable | Purpose | Where to get it |
+| --- | --- | --- |
+| DATABASE_URL | PostgreSQL connection string | Neon console (connection string) |
+| NEXTAUTH_SECRET | Session encryption secret | Generate with `openssl rand -base64 32` or Node crypto |
+| GITHUB_CLIENT_ID | GitHub OAuth client ID | GitHub OAuth App |
+| GITHUB_CLIENT_SECRET | GitHub OAuth client secret | GitHub OAuth App |
+| GITHUB_WEBHOOK_SECRET | GitHub webhook signature secret | GitHub webhook settings |
+| VERCEL_TOKEN | API token for Vercel | Vercel account settings → Tokens |
+| RENDER_API_KEY | API key for Render | Render account settings |
+| TELEGRAM_BOT_TOKEN | Telegram bot token | BotFather on Telegram |
+| TELEGRAM_CHAT_ID | Chat ID for alerts | Telegram chat (bot added) |
+| APP_URL | Base URL of your app | Localhost or Vercel domain |
+| ENCRYPTION_KEY | Base64 32-byte key for token encryption | Generate with Node crypto |
+
 ## Webhook Setup
-
 ### GitHub
-
 - Payload URL: `https://your-app-domain.com/api/webhooks/github`
 - Content type: `application/json`
 - Events: `push`
 - Secret: match `GITHUB_WEBHOOK_SECRET`
 
 ### Vercel
-
 - Webhook URL: `https://your-app-domain.com/api/webhooks/vercel`
 - Events: `deployment.created`, `deployment.succeeded`, `deployment.error`, `deployment.canceled`
 
 ### Render
-
 - Webhook URL: `https://your-app-domain.com/api/webhooks/render`
 - Events: deploy events
 
-## Deployment
+## Deployment Guide (Free-tier friendly)
+### Vercel (Next.js app)
+- Import the GitHub repo in Vercel
+- Root Directory: `./`
+- Build Command: `npm run build`
+- Install Command: `npm install && npx prisma generate`
+- Add all environment variables from the table above
 
-### Vercel (Frontend)
+### Neon (Postgres)
+- Create a Neon project and database
+- Copy the connection string into `DATABASE_URL`
 
-- Deploy the Next.js application
-- Configure environment variables in Vercel
-
-### Render (Optional Backend or Worker)
-
-- If running the polling worker on Render, use the `worker:poll` script
-- Configure the same environment variables
-
-## Database Migration
-
+### Run migrations on production DB
 ```bash
 npx prisma migrate deploy
 ```
 
-## Project Structure
+### Background worker options
+- Recommended: host `npm run worker:poll` on a small worker (Render, Fly.io, or a VM)
+- Free-tier alternative: set up GitHub Actions or Vercel Cron to trigger polling as a recommended enhancement
 
-- `app/` Next.js routes, API endpoints, and UI
-- `lib/` integration logic, utilities, and alerting
-- `prisma/` Prisma schema
-- `scripts/` background polling worker
+## Security Notes
+- Never commit `.env` files
+- `ENCRYPTION_KEY` encrypts stored integration tokens
+- GitHub webhook signatures are verified with `GITHUB_WEBHOOK_SECRET`
+
+## Roadmap
+- Integrations management UI
+- Alert rule configuration per project
+- Deployment trends by environment and provider
+- Webhook retry visibility
+- Slack alerts alongside Telegram
+- Read-only sharing links for stakeholders
+
+## License + Credits
+License: Not specified  
+Created by Ram Gawas
+
+## Need help?
+- OAuth login fails: check the GitHub callback URL matches your `APP_URL`
+- Webhook 401: confirm `GITHUB_WEBHOOK_SECRET` is correct
+- Database connection issues: verify SSL flags in `DATABASE_URL`
