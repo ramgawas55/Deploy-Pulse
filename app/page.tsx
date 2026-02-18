@@ -190,7 +190,7 @@ export default function Home() {
               <Link href="/auth/signin">
                 <Button>Get Started</Button>
               </Link>
-              <Link href="/dashboard">
+              <Link href="/integrations">
                 <Button variant="outline">View Integrations</Button>
               </Link>
             </div>

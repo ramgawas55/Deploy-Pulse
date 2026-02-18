@@ -6,6 +6,8 @@ export const projectSchema = z.object({
   provider: z.enum(["vercel", "render"]),
   providerProjectId: z.string().optional(),
   providerServiceId: z.string().optional(),
+  providerIntegrationId: z.string().optional(),
+  githubIntegrationId: z.string().optional(),
   environment: z.string().min(2),
 });
 

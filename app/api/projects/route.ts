@@ -24,6 +24,30 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if (parsed.data.providerIntegrationId) {
+    const integration = await prisma.integration.findUnique({
+      where: { id: parsed.data.providerIntegrationId },
+    });
+    if (!integration || integration.userId !== user.id) {
+      return NextResponse.json({ error: "Invalid integration" }, { status: 400 });
+    }
+    if (integration.provider !== parsed.data.provider) {
+      return NextResponse.json({ error: "Integration provider mismatch" }, { status: 400 });
+    }
+  }
+
+  if (parsed.data.githubIntegrationId) {
+    const integration = await prisma.integration.findUnique({
+      where: { id: parsed.data.githubIntegrationId },
+    });
+    if (!integration || integration.userId !== user.id) {
+      return NextResponse.json({ error: "Invalid GitHub integration" }, { status: 400 });
+    }
+    if (integration.provider !== "github") {
+      return NextResponse.json({ error: "Integration provider mismatch" }, { status: 400 });
+    }
+  }
+
   const project = await prisma.project.create({
     data: {
       ...parsed.data,

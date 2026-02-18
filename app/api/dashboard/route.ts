@@ -55,7 +55,7 @@ export async function GET() {
       averageBuildTime,
       mttr,
     },
-    projects: projects.map((project) => ({
+    projects: projects.map((project: (typeof projects)[number]) => ({
       id: project.id,
       name: project.name,
       provider: project.provider,

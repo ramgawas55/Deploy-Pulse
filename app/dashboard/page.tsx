@@ -195,8 +195,12 @@ export default function DashboardPage() {
             <h1 className="text-3xl font-semibold text-white">Dashboard</h1>
           </div>
           <div className="flex items-center gap-3">
-            <Button variant="outline">Connect Integrations</Button>
-            <Button>Add Project</Button>
+            <Link href="/integrations">
+              <Button variant="outline">Connect Integrations</Button>
+            </Link>
+            <Link href="/projects/new">
+              <Button>Add Project</Button>
+            </Link>
           </div>
         </header>
 

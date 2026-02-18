@@ -103,9 +103,15 @@ export async function upsertDeployment(params: {
       const project = await prisma.project.findUnique({
         where: { id: params.projectId },
       });
-      const githubIntegration = await prisma.integration.findFirst({
-        where: { userId: project?.userId ?? "", provider: "github" },
-      });
+      const projectWithIntegrations =
+        project as typeof project & { githubIntegrationId?: string | null };
+      const githubIntegration = projectWithIntegrations?.githubIntegrationId
+        ? await prisma.integration.findUnique({
+            where: { id: projectWithIntegrations.githubIntegrationId },
+          })
+        : await prisma.integration.findFirst({
+            where: { userId: project?.userId ?? "", provider: "github" },
+          });
 
       if (project?.repo && githubIntegration && previousSuccess?.commitSha) {
         try {

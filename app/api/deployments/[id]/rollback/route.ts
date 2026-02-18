@@ -33,11 +33,20 @@ export async function POST(_request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const integration = await prisma.integration.findFirst({
-    where: { userId: user.id, provider: deployment.provider },
-  });
+  const project =
+    deployment.project as typeof deployment.project & {
+      providerIntegrationId?: string | null;
+    };
 
-  if (!integration) {
+  const integration = project.providerIntegrationId
+    ? await prisma.integration.findUnique({
+        where: { id: project.providerIntegrationId },
+      })
+    : await prisma.integration.findFirst({
+        where: { userId: user.id, provider: deployment.provider },
+      });
+
+  if (!integration || integration.userId !== user.id) {
     return NextResponse.json({ error: "Missing integration" }, { status: 400 });
   }
 

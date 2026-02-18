@@ -15,10 +15,23 @@ async function pollVercel() {
   });
 
   for (const project of projects) {
-    const integration = await prisma.integration.findFirst({
-      where: { userId: project.userId, provider: "vercel" },
-    });
-    if (!integration || !project.providerProjectId) continue;
+    const projectWithIntegration =
+      project as typeof project & { providerIntegrationId?: string | null };
+    const integration = projectWithIntegration.providerIntegrationId
+      ? await prisma.integration.findUnique({
+          where: { id: projectWithIntegration.providerIntegrationId },
+        })
+      : await prisma.integration.findFirst({
+          where: { userId: project.userId, provider: "vercel" },
+        });
+    if (
+      !integration ||
+      integration.userId !== project.userId ||
+      integration.provider !== "vercel" ||
+      !project.providerProjectId
+    ) {
+      continue;
+    }
     const token = decryptToken(integration.encryptedToken);
     const deployments = await fetchVercelDeployments({
       projectId: project.providerProjectId,
@@ -66,10 +79,23 @@ async function pollRender() {
   });
 
   for (const project of projects) {
-    const integration = await prisma.integration.findFirst({
-      where: { userId: project.userId, provider: "render" },
-    });
-    if (!integration || !project.providerServiceId) continue;
+    const projectWithIntegration =
+      project as typeof project & { providerIntegrationId?: string | null };
+    const integration = projectWithIntegration.providerIntegrationId
+      ? await prisma.integration.findUnique({
+          where: { id: projectWithIntegration.providerIntegrationId },
+        })
+      : await prisma.integration.findFirst({
+          where: { userId: project.userId, provider: "render" },
+        });
+    if (
+      !integration ||
+      integration.userId !== project.userId ||
+      integration.provider !== "render" ||
+      !project.providerServiceId
+    ) {
+      continue;
+    }
     const token = decryptToken(integration.encryptedToken);
     const deployments = await fetchRenderDeployments({
       serviceId: project.providerServiceId,

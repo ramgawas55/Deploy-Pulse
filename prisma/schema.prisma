@@ -74,15 +74,17 @@ model VerificationToken {
 }
 
 model Integration {
-  id              String    @id @default(cuid())
-  provider        Provider
+  id                String    @id @default(cuid())
+  provider          Provider
   providerAccountId String?
-  encryptedToken  String
-  createdAt       DateTime  @default(now())
-  userId          String
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encryptedToken    String
+  createdAt         DateTime  @default(now())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  providerProjects  Project[] @relation("ProviderIntegration")
+  githubProjects    Project[] @relation("GithubIntegration")
 
-  @@unique([userId, provider])
+  @@unique([userId, provider, providerAccountId])
 }
 
 model Project {
@@ -92,6 +94,10 @@ model Project {
   provider           Provider
   providerProjectId  String?
   providerServiceId  String?
+  providerIntegrationId String?
+  providerIntegration   Integration? @relation("ProviderIntegration", fields: [providerIntegrationId], references: [id], onDelete: SetNull)
+  githubIntegrationId   String?
+  githubIntegration     Integration? @relation("GithubIntegration", fields: [githubIntegrationId], references: [id], onDelete: SetNull)
   environment        String
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
