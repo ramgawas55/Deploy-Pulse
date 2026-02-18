@@ -187,8 +187,12 @@ export default function Home() {
               Telegram instantly.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button>Get Started</Button>
-              <Button variant="outline">View Integrations</Button>
+              <Link href="/auth/signin">
+                <Button>Get Started</Button>
+              </Link>
+              <Link href="/dashboard">
+                <Button variant="outline">View Integrations</Button>
+              </Link>
             </div>
           </div>
           <div className="grid gap-4">
