@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DeploymentStatus {
+  queued
+  building
+  success
+  failed
+  canceled
+}
+
+enum Provider {
+  vercel
+  render
+  github
+}
+
+enum AlertChannel {
+  telegram
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String?
+  email        String?       @unique
+  emailVerified DateTime?
+  image        String?
+  createdAt    DateTime      @default(now())
+  accounts     Account[]
+  sessions     Session[]
+  projects     Project[]
+  integrations Integration[]
+  auditLogs    AuditLog[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Integration {
+  id              String    @id @default(cuid())
+  provider        Provider
+  providerAccountId String?
+  encryptedToken  String
+  createdAt       DateTime  @default(now())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+}
+
+model Project {
+  id                 String       @id @default(cuid())
+  name               String
+  repo               String
+  provider           Provider
+  providerProjectId  String?
+  providerServiceId  String?
+  environment        String
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  userId             String
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deployments        Deployment[]
+  commits            Commit[]
+  alertRules         AlertRule[]
+  notifications      Notification[]
+}
+
+model Deployment {
+  id             String           @id @default(cuid())
+  projectId      String
+  project        Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  provider       Provider
+  providerDeploymentId String?
+  status         DeploymentStatus
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  durationSeconds Int?
+  commitSha      String?
+  branch         String?
+  author         String?
+  environment    String
+  providerUrl    String?
+  logsSummary    Json?
+  releaseNotes   String?
+  buildTimeline  Json?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  commits        Commit[]
+
+  @@unique([provider, providerDeploymentId])
+}
+
+model Commit {
+  id           String    @id @default(cuid())
+  projectId    String
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  deploymentId String?
+  deployment   Deployment? @relation(fields: [deploymentId], references: [id], onDelete: SetNull)
+  sha          String
+  message      String
+  author       String?
+  date         DateTime
+  prNumber     Int?
+
+  @@unique([projectId, sha])
+}
+
+model AlertRule {
+  id        String       @id @default(cuid())
+  projectId String
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  channel   AlertChannel
+  enabled   Boolean      @default(true)
+  createdAt DateTime     @default(now())
+}
+
+model Notification {
+  id         String       @id @default(cuid())
+  projectId  String
+  project    Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status     DeploymentStatus
+  provider   Provider
+  branch     String?
+  commitSha  String?
+  message    String
+  channel    AlertChannel
+  sentAt     DateTime     @default(now())
+  rawPayload Json?
+  createdAt  DateTime     @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+}
